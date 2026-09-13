@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { GoogleGenAI } from '@google/genai';
 
 // Helper for website base URL
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://oonjai-70-6yo4.vercel.app');
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://oonjai-70-6yo4.vercel.app';
 const REPORT_URL = process.env.NEXT_PUBLIC_LIFF_ID ? `https://liff.line.me/${process.env.NEXT_PUBLIC_LIFF_ID}` : `${BASE_URL}/report`;
 
 // Trigger keywords that show the Emergency Flex Card (no DB insert)
@@ -398,19 +398,28 @@ async function sendLineReply(
 }
 
 // Helper: Get Active Pending Case OR Create New Case
-async function getOrCreateActiveCase(reporterUserId: string, initialData: Record<string, any> = {}, accessToken: string = '') {
-  // Find most recent pending case for this LINE user
-  const { data: existingCase } = await supabase
-    .from('cases')
-    .select('*')
-    .eq('reporter_name', reporterUserId)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .single();
+async function getOrCreateActiveCase(
+  reporterUserId: string,
+  initialData: Record<string, any> = {},
+  accessToken: string = '',
+  forceNew: boolean = false
+) {
+  if (!forceNew) {
+    // Find most recent pending case for this LINE user created within the last 2 hours
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const { data: existingCase } = await supabase
+      .from('cases')
+      .select('*')
+      .eq('reporter_name', reporterUserId)
+      .eq('status', 'pending')
+      .gte('created_at', twoHoursAgo)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
 
-  if (existingCase) {
-    return existingCase;
+    if (existingCase) {
+      return existingCase;
+    }
   }
 
   // Fetch LINE Profile Display Name if available
@@ -438,6 +447,7 @@ async function getOrCreateActiveCase(reporterUserId: string, initialData: Record
     details: 'แจ้งเหตุผ่าน LINE Official Account',
     status: 'pending',
     created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
     ...initialData
   };
 
@@ -529,7 +539,7 @@ export async function POST(req: Request) {
             // 2. STEP 1 ANSWER: Incident Type ("คัดกรอง:ประเภท:...") -> MUST CHECK BEFORE KEYWORDS!
             if (text.startsWith('คัดกรอง:ประเภท:')) {
               const selectedType = text.replace('คัดกรอง:ประเภท:', '').trim();
-              const activeCase = await getOrCreateActiveCase(reporterUserId, { type: selectedType }, accessToken);
+              const activeCase = await getOrCreateActiveCase(reporterUserId, { type: selectedType }, accessToken, true);
 
               if (activeCase) {
                 const updatedSeverity = calculateCaseSeverity(
@@ -543,7 +553,8 @@ export async function POST(req: Request) {
                 await supabase.from('cases').update({
                   type: selectedType,
                   severity: updatedSeverity,
-                  details: `ประเภท: ${selectedType}`
+                  details: `ประเภท: ${selectedType}`,
+                  updated_at: new Date().toISOString()
                 }).eq('id', activeCase.id);
 
                 await sendLineReply(
@@ -571,7 +582,8 @@ export async function POST(req: Request) {
 
                 await supabase.from('cases').update({
                   people_count: countVal,
-                  severity: updatedSeverity
+                  severity: updatedSeverity,
+                  updated_at: new Date().toISOString()
                 }).eq('id', activeCase.id);
 
                 await sendLineReply(
@@ -599,7 +611,8 @@ export async function POST(req: Request) {
 
                 await supabase.from('cases').update({
                   water_level: waterLevelVal,
-                  severity: updatedSeverity
+                  severity: updatedSeverity,
+                  updated_at: new Date().toISOString()
                 }).eq('id', activeCase.id);
 
                 await sendLineReply(
@@ -683,7 +696,7 @@ export async function POST(req: Request) {
             if (/^0\d{9}$/.test(text)) {
               const activeCase = await getOrCreateActiveCase(reporterUserId, { phone: text }, accessToken);
               if (activeCase) {
-                await supabase.from('cases').update({ phone: text }).eq('id', activeCase.id);
+                await supabase.from('cases').update({ phone: text, updated_at: new Date().toISOString() }).eq('id', activeCase.id);
                 await sendLineReply(
                   event.replyToken,
                   [{ type: 'text', text: `บันทึกเบอร์โทรศัพท์ ${text} เรียบร้อยแล้ว` }, buildScreeningSummaryFlexMessage({ ...activeCase, phone: text }, reporterUserId)],
@@ -738,7 +751,8 @@ export async function POST(req: Request) {
                       elderly: eCount,
                       water_level: wLevel,
                       severity: calcSeverity,
-                      phone: parsed.phone && parsed.phone !== '-' ? parsed.phone : activeCase.phone
+                      phone: parsed.phone && parsed.phone !== '-' ? parsed.phone : activeCase.phone,
+                      updated_at: new Date().toISOString()
                     }).eq('id', activeCase.id).select().single();
 
                     if (dbUpdated) updatedCaseData = dbUpdated;
@@ -885,7 +899,8 @@ export async function POST(req: Request) {
                 .update({
                   latitude,
                   longitude,
-                  details: `${activeCase.details || ''}\n[พิกัด GPS: ${address || ''}]`.trim()
+                  details: `${activeCase.details || ''}\n[พิกัด GPS: ${address || ''}]`.trim(),
+                  updated_at: new Date().toISOString()
                 })
                 .eq('id', activeCase.id);
 

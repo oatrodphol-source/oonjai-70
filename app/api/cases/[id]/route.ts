@@ -66,7 +66,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // Send LINE Push Notification if case belongs to a LINE user
     if (updatedCase && updatedCase.reporter_name && updatedCase.reporter_name.startsWith('U')) {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://oonjai-70-6yo4.vercel.app');
+        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://oonjai-70-6yo4.vercel.app';
         await fetch(`${baseUrl}/api/line/push`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

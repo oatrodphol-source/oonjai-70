@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ไม่เอาโฟลเดอร์ scratch และไฟล์สคริปต์ทดสอบ
+/scratch/
+*.test.*
+*.spec.*
+tests/

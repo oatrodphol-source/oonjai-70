@@ -60,7 +60,7 @@ export async function PUT(
       // Auto-trigger LINE Broadcast for urgent announcements when published
       const isUrgent = (type === 'announcement' || type === 'ประกาศด่วน') && Boolean(published);
       if (isUrgent) {
-        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://oonjai-70-6yo4.vercel.app');
+        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://oonjai-70-6yo4.vercel.app';
         fetch(`${baseUrl}/api/line/broadcast`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
