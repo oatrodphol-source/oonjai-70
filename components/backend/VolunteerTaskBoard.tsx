@@ -230,6 +230,19 @@ export const VolunteerTaskBoard = ({
         updated_at: new Date().toISOString()
       }).eq('id', Number(caseId));
 
+      // Trigger LINE Push notification to victim
+      fetch('/api/line/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          caseId: caseId,
+          status: 'in_progress',
+          volunteerName: currentUser.name,
+          volunteerPhone: currentUser.phone,
+          volunteerUnit: currentUser.rescueUnit || 'อาสาสมัคร'
+        })
+      }).catch(err => console.error('Push notification error:', err));
+
       toast.success("รับเคสสำเร็จ", { duration: 3000, id: 'case-success' });
     } catch (e) {
       console.error("Error accepting case:", e);

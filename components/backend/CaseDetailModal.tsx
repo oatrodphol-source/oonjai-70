@@ -156,6 +156,21 @@ export const CaseDetailModal: React.FC<CaseDetailModalProps> = ({ isOpen, onClos
         .eq('id', idToUpdate);
 
       if (error) throw error;
+
+      if (['in_progress', 'resolved'].includes(editStatus)) {
+        const selectedVol = volunteersList.find(v => String(v.id) === String(editVolunteerId));
+        fetch('/api/line/push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            caseId: idToUpdate,
+            status: editStatus,
+            volunteerName: selectedVol?.name || (volunteerUpdateData as any).volunteer_name,
+            volunteerPhone: selectedVol?.phone || (volunteerUpdateData as any).assigned_volunteer_phone,
+            volunteerUnit: selectedVol?.agency || (volunteerUpdateData as any).assigned_volunteer_unit || 'อาสาสมัครกู้ภัย'
+          })
+        }).catch(err => console.error('Push notification error:', err));
+      }
       
       alert('✅ บันทึกการแก้ไขสำเร็จ');
       window.location.reload();

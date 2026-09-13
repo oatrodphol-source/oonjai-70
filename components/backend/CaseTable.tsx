@@ -101,6 +101,19 @@ export const CaseTable = ({
       }).eq('id', caseId);
 
       if (error) throw error;
+
+      fetch('/api/line/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          caseId: caseId,
+          status: 'in_progress',
+          volunteerName: volunteer.name,
+          volunteerPhone: volunteer.phone,
+          volunteerUnit: volunteer.agency || 'อาสาสมัครกู้ภัย'
+        })
+      }).catch(err => console.error('Push notification error:', err));
+
       alert(`✅ มอบหมายเคสให้ ${volunteer.name} สำเร็จ!`);
       window.location.reload();
     } catch (err: any) {

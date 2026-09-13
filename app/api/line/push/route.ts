@@ -41,9 +41,38 @@ export async function POST(req: Request) {
     let flexMessage: any = null;
 
     if (status === 'in_progress' || status === 'กำลังช่วยเหลือ' || status === 'accepted') {
+      const volName = volunteerName || caseData.assigned_volunteer_name || 'เจ้าหน้าที่ทีมกู้ภัย';
+      const volUnit = volunteerUnit || caseData.assigned_volunteer_unit || 'อาสาสมัครกู้ภัย';
+      const volPhone = volunteerPhone || caseData.assigned_volunteer_phone || caseData.phone || 'ไม่ระบุเบอร์โทร';
+
+      const footerButtons: any[] = [];
+      if (volPhone && volPhone !== 'ไม่ระบุ' && volPhone !== 'ไม่ระบุเบอร์โทร' && volPhone !== '-') {
+        footerButtons.push({
+          type: 'button',
+          style: 'primary',
+          color: '#059669',
+          action: {
+            type: 'uri',
+            label: '📞 โทรติดต่อเจ้าหน้าที่ทันที',
+            uri: `tel:${volPhone.replace(/[^0-9]/g, '')}`,
+          },
+        });
+      }
+
+      footerButtons.push({
+        type: 'button',
+        style: 'primary',
+        color: '#FF6600',
+        action: {
+          type: 'uri',
+          label: `รับทราบ / ดูสถานะติดตาม (#${caseId})`,
+          uri: `${BASE_URL}/tracking/${caseId}?line_uid=${lineUserId}`,
+        },
+      });
+
       flexMessage = {
         type: 'flex',
-        altText: `แจ้งเตือนสถานะ: ทีมกู้ภัยกำลังเดินทางช่วยเหลือเคส #${caseId}`,
+        altText: `🚨 เจ้าหน้าที่รับเคส #${caseId} แล้ว: ${volName} กำลังเดินทางเข้าช่วยเหลือ`,
         contents: {
           type: 'bubble',
           header: {
@@ -52,46 +81,68 @@ export async function POST(req: Request) {
             contents: [
               {
                 type: 'text',
-                text: 'อัปเดตสถานะ: เจ้าหน้าที่กำลังเดินทาง',
+                text: 'เจ้าหน้าที่รับเคสแล้ว!',
+                weight: 'bold',
+                size: 'sm',
+                color: '#A7F3D0',
+              },
+              {
+                type: 'text',
+                text: 'มีอาสาสมัครเข้ามารับเคสของคุณแล้ว',
                 weight: 'bold',
                 size: 'md',
                 color: '#FFFFFF',
+                wrap: true,
               },
             ],
-            backgroundColor: '#2563EB',
-            paddingAll: 'md',
+            backgroundColor: '#064E3B',
+            paddingAll: 'lg',
           },
           body: {
             type: 'box',
             layout: 'vertical',
-            spacing: 'sm',
+            spacing: 'md',
             contents: [
               {
-                type: 'text',
-                text: `รหัสเคส: #${caseId}`,
-                weight: 'bold',
-                size: 'sm',
-                color: '#111827',
+                type: 'box',
+                layout: 'vertical',
+                spacing: 'sm',
+                backgroundColor: '#F0FDF4',
+                paddingAll: 'md',
+                cornerRadius: 'lg',
+                contents: [
+                  {
+                    type: 'box',
+                    layout: 'horizontal',
+                    contents: [
+                      { type: 'text', text: 'ผู้รับผิดชอบ:', size: 'xs', color: '#6B7280', flex: 2 },
+                      { type: 'text', text: volName, size: 'xs', color: '#111827', weight: 'bold', flex: 3 },
+                    ],
+                  },
+                  {
+                    type: 'box',
+                    layout: 'horizontal',
+                    contents: [
+                      { type: 'text', text: 'หน่วยงาน:', size: 'xs', color: '#6B7280', flex: 2 },
+                      { type: 'text', text: volUnit, size: 'xs', color: '#374151', flex: 3 },
+                    ],
+                  },
+                  {
+                    type: 'box',
+                    layout: 'horizontal',
+                    contents: [
+                      { type: 'text', text: 'เบอร์ติดต่อ:', size: 'xs', color: '#6B7280', flex: 2 },
+                      { type: 'text', text: `📞 ${volPhone}`, size: 'xs', color: '#059669', weight: 'bold', flex: 3 },
+                    ],
+                  },
+                ],
               },
               {
                 type: 'text',
-                text: `ผู้รับผิดชอบ: ${volunteerName || caseData.assigned_volunteer_name || 'เจ้าหน้าที่ทีมกู้ภัย'}`,
-                size: 'xs',
-                color: '#374151',
-                weight: 'bold',
-              },
-              {
-                type: 'text',
-                text: `หน่วยงาน: ${volunteerUnit || caseData.assigned_volunteer_unit || 'ศูนย์กู้ภัยฉุกเฉิน'}`,
+                text: 'เจ้าหน้าที่กำลังเตรียมอุปกรณ์และเดินทางไปยังพิกัดของคุณ โปรดเตรียมพร้อมและรอรับสายโทรศัพท์',
                 size: 'xs',
                 color: '#4B5563',
-              },
-              {
-                type: 'text',
-                text: `เบอร์ติดต่อเจ้าหน้าที่: ${volunteerPhone || caseData.assigned_volunteer_phone || caseData.phone || 'ไม่ระบุ'}`,
-                size: 'xs',
-                color: '#2563EB',
-                weight: 'bold',
+                wrap: true,
               },
             ],
           },
@@ -99,28 +150,7 @@ export async function POST(req: Request) {
             type: 'box',
             layout: 'vertical',
             spacing: 'sm',
-            contents: [
-              {
-                type: 'button',
-                style: 'primary',
-                color: '#059669',
-                action: {
-                  type: 'uri',
-                  label: 'ติดตามสถานะการช่วยเหลือ',
-                  uri: `${BASE_URL}/tracking/${caseId}?line_uid=${lineUserId}`,
-                },
-              },
-              {
-                type: 'button',
-                style: 'secondary',
-                color: '#FF6600',
-                action: {
-                  type: 'uri',
-                  label: 'OonJai',
-                  uri: `${BASE_URL}/?line_uid=${lineUserId}`,
-                },
-              },
-            ],
+            contents: footerButtons,
           },
         },
       };
