@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://oonjai-70-6yo4.vercel.app';
+const BASE_URL = 'https://oonjai-70-6yo4.vercel.app';
 
 export async function POST(req: Request) {
   try {

@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { GoogleGenAI } from '@google/genai';
 
 // Helper for website base URL
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://oonjai-70-6yo4.vercel.app';
+const BASE_URL = 'https://oonjai-70-6yo4.vercel.app';
 const REPORT_URL = process.env.NEXT_PUBLIC_LIFF_ID ? `https://liff.line.me/${process.env.NEXT_PUBLIC_LIFF_ID}` : `${BASE_URL}/report`;
 
 // Trigger keywords that show the Emergency Flex Card (no DB insert)
